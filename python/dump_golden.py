@@ -1,5 +1,6 @@
 """Dump golden values for the Octave parity tests into data/golden/."""
 import os
+import numpy as np
 import torch
 import torch.nn as nn
 import _ref
@@ -126,6 +127,54 @@ def dump_double_pfm():
     print("double_pfm: x (10x10x16) -> y", _ref.hwcn(y)[:, :, :, 0].shape)
 
 
+def _pfm_p(pfm):
+    return {"norm1": _bn_fields(pfm.norm1),
+            "w1x1": pfm.conv1x1.weight.data.numpy()[:, :, 0, 0],
+            "norm2": _bn_fields(pfm.norm2)}
+
+def forward_to_features(em, x):
+    x = em.conv1(x); x = em.relu1(x); x = em.maxpool(x)
+    for layer in em.layers:
+        x = layer(x)
+    x = em.avgpool(x)
+    return torch.flatten(x, 1)[0]
+
+def dump_forward():
+    net = _ref.make_model(seed=0)
+    em = net.embedded_model
+    x = torch.randn(1, 3, 32, 32)
+    with torch.no_grad():
+        feat = forward_to_features(em, x)
+    W = {"conv1": _pfm_p(em.conv1)}
+    layers = []
+    for layer in em.layers:                      # nn.Sequential of blocks
+        blocks = []
+        for blk in layer:
+            entry = {"pfm1": _pfm_p(blk.onexonedephtwise1),
+                     "pfm2": _pfm_p(blk.onexonedephtwise2)}
+            ds = blk.downsample
+            if isinstance(ds, nn.Sequential):
+                entry["down_w1x1"] = ds[1].weight.data.numpy()[:, :, 0, 0]
+                entry["down_norm"] = _bn_fields(ds[2])
+                entry["down_stride"] = ds[1].stride[0]
+            blocks.append(entry)
+        # Force a cell array (object array) on the MATLAB side so the block
+        # dicts can be indexed with {i} regardless of differing keys.
+        cells = np.empty(len(blocks), dtype=object)
+        for i, b in enumerate(blocks):
+            cells[i] = b
+        layers.append({"blocks": cells})
+    # Force the layer list to a cell array as well for consistent {i} indexing.
+    layer_cells = np.empty(len(layers), dtype=object)
+    for i, l in enumerate(layers):
+        layer_cells[i] = l
+    W["layers"] = layer_cells
+    _ref.savemat(os.path.join(OUT, "forward.mat"),
+                 {"x": _ref.hwcn(x)[:, :, :, 0], "W": W,
+                  "feat": feat.numpy().reshape(-1, 1)})
+    print("forward: x (32x32x3) -> feat", feat.numpy().reshape(-1, 1).shape)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
@@ -135,6 +184,7 @@ def main():
     dump_pooling()
     dump_pfm()
     dump_double_pfm()
+    dump_forward()
 
 if __name__ == "__main__":
     main()
