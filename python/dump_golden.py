@@ -52,12 +52,28 @@ def dump_pointwise():
         "y_relu": _ref.hwcn(y_relu)[:, :, :, 0]})
     print("pointwise: x (5x5x4), Wmat (6x4), y_conv (5x5x6), y_bn (5x5x4), y_relu (5x5x4)")
 
+def dump_pooling():
+    _ref.set_determinism(2)
+    x = torch.randn(1, 3, 8, 8)
+    mp = nn.MaxPool2d(kernel_size=3, stride=2, padding=1)
+    gp = nn.AdaptiveAvgPool2d((1, 1))
+    y_mp = mp(x)
+    y_gp = gp(x).reshape(1, -1)                  # 1 x C
+    _ref.savemat(os.path.join(OUT, "pooling.mat"), {
+        "x": _ref.hwcn(x)[:, :, :, 0],
+        "y_mp": _ref.hwcn(y_mp)[:, :, :, 0],
+        "y_gp": y_gp.numpy().reshape(-1, 1)})    # C x 1
+    print("pooling: x", _ref.hwcn(x)[:, :, :, 0].shape,
+          "y_mp", _ref.hwcn(y_mp)[:, :, :, 0].shape,
+          "y_gp", y_gp.numpy().reshape(-1, 1).shape)
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
     dump_filters()
     dump_predef_conv()
     dump_pointwise()
+    dump_pooling()
 
 if __name__ == "__main__":
     main()
