@@ -29,3 +29,6 @@ slprj/
 !tutorial/data/mnist_small.mat
 # Generated tutorial figures are not committed
 tutorial/figures/
+
+# Dev/design docs kept local, not shipped
+docs/

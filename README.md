@@ -40,7 +40,6 @@ harness (development only, not needed to use the tutorial).
 - `matlab/`     the full pre-defined filter network port and its tests.
 - `reference/`  the original upstream PyTorch code, vendored unmodified, under its own license.
 - `python/`     the verification harness used while building the port (development only).
-- `docs/`       design notes and implementation plans.
 
 ## Source
 
