@@ -19,8 +19,6 @@ function run_tutorial()
   fig_dir = fullfile(here, 'figures');
   if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 
-  % Only draw on-screen figures when a display is available (so the script also
-  % runs on a plain server). The saved PNGs are produced either way.
   display_ok = true;
   if exist('OCTAVE_VERSION', 'builtin'), display_ok = ~isempty(getenv('DISPLAY')); end
 
@@ -77,33 +75,49 @@ function run_tutorial()
   fprintf('      %s\n', sprintf('%4d', 0:9));
   for r = 1:C, fprintf('  %d:  %s\n', r - 1, sprintf('%4d', conf(r, :))); end
 
+  % ===== Three things to understand: what does each part buy us? ==============
+
   % ----- Step 6: how much do the predefined filters help? ---------------------
-  % This is the paper's point: the DESIGNED filters do real work. We compare
-  % the same pseudo-inverse classifier on the raw pixels (no filters) against
-  % the predefined-filter features.
+  % The paper's point: the DESIGNED filters do real work. Same pseudo-inverse
+  % classifier, on the raw pixels (no filters) vs on the predefined-filter features.
   Fraw_tr = reshape(Xtrain, 28 * 28, []).';
   Fraw_te = reshape(Xtest,  28 * 28, []).';
   raw_model = pinv_classify('fit', Fraw_tr, ytrain, 1e-2);
   acc_raw = mean(pinv_classify('predict', raw_model, Fraw_te) == ytest);
-  fprintf('\nDo the predefined filters help? (same classifier, with vs without them)\n');
-  fprintf('  raw pixels:               %.2f%%\n', 100 * acc_raw);
+  fprintf('\n[1] Do the predefined filters help? (same classifier, with vs without them)\n');
+  fprintf('  raw pixels:                 %.2f%%\n', 100 * acc_raw);
   fprintf('  predefined-filter features: %.2f%%\n', 100 * acc);
   fprintf('  the filters add about %.0f points.\n', 100 * (acc - acc_raw));
 
-  % ----- Step 7: do we even need training? ------------------------------------
-  % This is the separate question Prof. Soman is interested in (not from the
-  % paper): can the closed-form pseudo-inverse replace a trained classifier? We
-  % train a linear classifier by gradient descent on the SAME features and
-  % compare. The pseudo-inverse uses no training at all.
+  % ----- Step 7: the pseudo-inverse is what does the learning -----------------
+  % The features are fixed (nothing in the network was trained). With RANDOM
+  % output weights the network classifies at chance. The pseudo-inverse solves
+  % the output layer in one closed-form step, with no training, and that single
+  % solve is what makes it work.
+  mu = mean(Ftrain, 1); sd = std(Ftrain, 0, 1); sd(sd == 0) = 1;
+  Zte = [(Ftest - mu) ./ sd, ones(size(Ftest, 1), 1)];
+  rng(1); rand_W = randn(size(Zte, 2), C);
+  [~, pred_rand] = max(Zte * rand_W, [], 2);
+  acc_rand = mean(pred_rand == ytest);
+  fprintf('\n[2] Is the pseudo-inverse doing the work? (same fixed features)\n');
+  fprintf('  random output weights (no solve): %.2f%%\n', 100 * acc_rand);
+  fprintf('  pseudo-inverse output (one solve): %.2f%%\n', 100 * acc);
+  fprintf('  the single closed-form solve adds about %.0f points, with no training at all.\n', ...
+          100 * (acc - acc_rand));
+
+  % ----- Step 8: would training the classifier do better? ---------------------
+  % The pseudo-inverse avoids training entirely. Gradient descent (the usual way
+  % to train) reaches a bit higher on the same features, but only after many
+  % iterations. This is the accuracy you trade away to skip backpropagation.
   tr_model = softmax_classify('fit', Ftrain, ytrain);
   acc_trained = mean(softmax_classify('predict', tr_model, Ftest) == ytest);
-  fprintf('\nDo we need training? (same features, two classifiers)\n');
-  fprintf('  pseudo-inverse (no training): %.2f%%\n', 100 * acc);
-  fprintf('  trained by gradient descent:  %.2f%%\n', 100 * acc_trained);
-  fprintf('  training adds about %.0f points; the no-training solve gets most of the way.\n', ...
+  fprintf('\n[3] Would training do better? (same features, two ways to set the output)\n');
+  fprintf('  pseudo-inverse (one solve, no training): %.2f%%\n', 100 * acc);
+  fprintf('  trained by gradient descent (iterative): %.2f%%\n', 100 * acc_trained);
+  fprintf('  training adds about %.0f points, the price of the closed-form shortcut.\n', ...
           100 * (acc_trained - acc));
 
-  % ----- Step 8: show a few predictions ---------------------------------------
+  % ----- Step 9: show a few predictions ---------------------------------------
   samp = round(linspace(1, size(Xtest, 3), 16));
   show_save(montage_image(upscale(Xtest(:, :, samp), 3), 8, 2), ...
             'example test digits', fullfile(fig_dir, 'predictions.png'), display_ok);

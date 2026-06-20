@@ -23,7 +23,7 @@ It prints its progress, shows pictures, and saves them as PNG files in the
 
 ## What happens, step by step
 
-The whole idea fits in eight steps. Open `run_tutorial.m` and read along: every
+The whole idea fits in nine steps. Open `run_tutorial.m` and read along: every
 step is commented in plain language.
 
 **1. Load the digits.** A small set of handwritten digits (28x28 pixels,
@@ -54,27 +54,38 @@ system with the pseudo-inverse. That single solve gives the classifier.
 **6. Test it.** On the held-out test digits this reaches about **91% accuracy**,
 with no training at all, and prints a confusion matrix.
 
-**7. How much do the predefined filters help?** This is the paper's main point.
-Run the same pseudo-inverse classifier on the raw pixels (no filters) and on the
-predefined-filter features:
+Steps 7 to 9 then ask what each part of the method actually buys you. Nothing in
+the network is trained: the filters are designed and the features are fixed. The
+numbers below are measured by the script.
+
+**7. How much do the predefined filters help?** The paper's point. Same
+pseudo-inverse classifier, on raw pixels vs on the predefined-filter features:
 
 - raw pixels: about **75%**
 - predefined-filter features: about **91%**
 
-So the designed filters add roughly **16 points**. The fixed, hand-built filters
-are doing real work.
+So the designed filters add about **16 points**. The hand-built filters do real
+work.
 
-**8. Do we even need training?** This is a separate question (not from the paper)
-about whether the closed-form pseudo-inverse can stand in for a trained
-classifier. Train a linear classifier by gradient descent on the same features
-and compare:
+**8. Is the pseudo-inverse doing the learning?** The key idea of the no-training
+approach. The features are fixed, so the only thing that can learn is the output
+layer. With **random** output weights the network is at chance; the pseudo-inverse
+**solves** the output layer in one closed-form step:
+
+- random output weights (no solve): about **9%** (chance is 10%)
+- pseudo-inverse output (one solve): about **91%**
+
+That single solve adds about **80 points**, with no gradient descent, no epochs,
+no training loop. This is how the pseudo-inverse replaces training.
+
+**9. Would training do better?** The trade-off. Train the same output layer by
+gradient descent and compare:
 
 - pseudo-inverse, no training: about **91%**
 - trained by gradient descent: about **96%**
 
-Training wins by about **5 points** here, but the no-training solve gets most of
-the way with a single line of linear algebra. That trade-off (a bit of accuracy
-for no training at all) is the interesting part.
+Training wins by about **5 points**, but only after many iterations. That 5 points
+is the price you pay for skipping training entirely.
 
 ![predictions](sample_output/predictions.png)
 
