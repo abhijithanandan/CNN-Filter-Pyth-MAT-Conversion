@@ -1,0 +1,5 @@
+numpy==1.23.2
+Pillow==9.2.0
+torch==1.12.1+cu116
+torchinfo==1.7.0
+torchvision==0.13.1+cu116

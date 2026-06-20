@@ -1,0 +1,25 @@
+# Data, weights, and generated artifacts
+data/
+*.mat
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# MATLAB
+*.asv
+*.mex*
+slprj/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
