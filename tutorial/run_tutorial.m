@@ -9,9 +9,10 @@ function run_tutorial()
 %
 %   Just run:  run_tutorial
 %
-%   It works in MATLAB and in GNU Octave, needs no toolboxes, and uses the
-%   small digit set bundled in data/mnist_small.mat. Pictures are saved as PNGs
-%   in the figures/ folder, and also shown on screen if a display is available.
+%   Written in standard MATLAB with no toolboxes, so it also runs in GNU Octave
+%   (which is how this version was checked). It uses the small digit set bundled
+%   in data/mnist_small.mat. Pictures are saved as PNGs in the figures/ folder,
+%   and also shown on screen if a display is available.
 
   here = fileparts(mfilename('fullpath'));
   addpath(here);
@@ -30,7 +31,7 @@ function run_tutorial()
   ytrain = d.ytrain;                   % class k means digit k-1
   ytest  = d.ytest;
   fprintf('Loaded %d training and %d test digits (28x28, 10 classes).\n', ...
-         size(Xtrain, 3), size(Xtest, 3));
+          size(Xtrain, 3), size(Xtest, 3));
 
   examples = Xtrain(:, :, 1:16);
   show_save(montage_image(upscale(examples, 3), 8, 2), 'example digits', ...
@@ -39,7 +40,7 @@ function run_tutorial()
   % ----- Step 2: build and look at the predefined filters ---------------------
   bank = make_filters(5, 8);           % 5x5 oriented edge filters, 8 orientations
   fprintf('Built a fixed bank of %d oriented edge filters (no training).\n', ...
-         size(bank, 3));
+          size(bank, 3));
   show_save(montage_image(upscale(bank, 8), 8, 2), 'predefined filters', ...
             fullfile(fig_dir, 'filters.png'), display_ok);
 
@@ -60,14 +61,14 @@ function run_tutorial()
   Ftrain = pfn_features(Xtrain, bank);
   Ftest  = pfn_features(Xtest, bank);
   fprintf('Done in %.1f s. Each digit is now a %d-number feature vector.\n', ...
-         toc(t), size(Ftrain, 2));
+          toc(t), size(Ftrain, 2));
 
   % ----- Step 5: solve the classifier in one step and test it -----------------
   model = pinv_classify('fit', Ftrain, ytrain, 1e-2);
   pred  = pinv_classify('predict', model, Ftest);
   acc = mean(pred == ytest);
   fprintf('\nTest accuracy: %.2f%%  (no training, just one pseudo-inverse solve)\n', ...
-         100 * acc);
+          100 * acc);
 
   C = 10;
   conf = zeros(C, C);
@@ -76,7 +77,33 @@ function run_tutorial()
   fprintf('      %s\n', sprintf('%4d', 0:9));
   for r = 1:C, fprintf('  %d:  %s\n', r - 1, sprintf('%4d', conf(r, :))); end
 
-  % ----- Step 6: show a few predictions ---------------------------------------
+  % ----- Step 6: how much do the predefined filters help? ---------------------
+  % This is the paper's point: the DESIGNED filters do real work. We compare
+  % the same pseudo-inverse classifier on the raw pixels (no filters) against
+  % the predefined-filter features.
+  Fraw_tr = reshape(Xtrain, 28 * 28, []).';
+  Fraw_te = reshape(Xtest,  28 * 28, []).';
+  raw_model = pinv_classify('fit', Fraw_tr, ytrain, 1e-2);
+  acc_raw = mean(pinv_classify('predict', raw_model, Fraw_te) == ytest);
+  fprintf('\nDo the predefined filters help? (same classifier, with vs without them)\n');
+  fprintf('  raw pixels:               %.2f%%\n', 100 * acc_raw);
+  fprintf('  predefined-filter features: %.2f%%\n', 100 * acc);
+  fprintf('  the filters add about %.0f points.\n', 100 * (acc - acc_raw));
+
+  % ----- Step 7: do we even need training? ------------------------------------
+  % This is the separate question Prof. Soman is interested in (not from the
+  % paper): can the closed-form pseudo-inverse replace a trained classifier? We
+  % train a linear classifier by gradient descent on the SAME features and
+  % compare. The pseudo-inverse uses no training at all.
+  tr_model = softmax_classify('fit', Ftrain, ytrain);
+  acc_trained = mean(softmax_classify('predict', tr_model, Ftest) == ytest);
+  fprintf('\nDo we need training? (same features, two classifiers)\n');
+  fprintf('  pseudo-inverse (no training): %.2f%%\n', 100 * acc);
+  fprintf('  trained by gradient descent:  %.2f%%\n', 100 * acc_trained);
+  fprintf('  training adds about %.0f points; the no-training solve gets most of the way.\n', ...
+          100 * (acc_trained - acc));
+
+  % ----- Step 8: show a few predictions ---------------------------------------
   samp = round(linspace(1, size(Xtest, 3), 16));
   show_save(montage_image(upscale(Xtest(:, :, samp), 3), 8, 2), ...
             'example test digits', fullfile(fig_dir, 'predictions.png'), display_ok);
