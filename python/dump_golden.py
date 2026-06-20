@@ -1,6 +1,7 @@
 """Dump golden values for the Octave parity tests into data/golden/."""
 import os
 import torch
+import torch.nn as nn
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
@@ -29,11 +30,34 @@ def dump_predef_conv():
         "f": f, "stride": 2, "pad": k // 2})
     print("predef_conv: x", _ref.hwcn(x)[:, :, :, 0].shape, "y", _ref.hwcn(y)[:, :, :, 0].shape)
 
+def dump_pointwise():
+    _ref.set_determinism(1)
+    Cin, Cout = 4, 6
+    x = torch.randn(1, Cin, 5, 5)
+    conv = nn.Conv2d(Cin, Cout, 1, bias=False); conv.eval()
+    bn = nn.BatchNorm2d(Cin); bn.eval()
+    bn.running_mean.data = torch.randn(Cin)
+    bn.running_var.data = torch.rand(Cin) + 0.5
+    bn.weight.data = torch.randn(Cin); bn.bias.data = torch.randn(Cin)
+    y_conv = conv(x)
+    y_bn = bn(x)
+    y_relu = torch.relu(x)
+    _ref.savemat(os.path.join(OUT, "pointwise.mat"), {
+        "x": _ref.hwcn(x)[:, :, :, 0],
+        "Wmat": conv.weight.data.numpy()[:, :, 0, 0],   # Cout x Cin
+        "y_conv": _ref.hwcn(y_conv)[:, :, :, 0],
+        "bn_mean": bn.running_mean.numpy(), "bn_var": bn.running_var.numpy(),
+        "bn_gamma": bn.weight.data.numpy(), "bn_beta": bn.bias.data.numpy(),
+        "y_bn": _ref.hwcn(y_bn)[:, :, :, 0],
+        "y_relu": _ref.hwcn(y_relu)[:, :, :, 0]})
+    print("pointwise: x (5x5x4), Wmat (6x4), y_conv (5x5x6), y_bn (5x5x4), y_relu (5x5x4)")
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
     dump_filters()
     dump_predef_conv()
+    dump_pointwise()
 
 if __name__ == "__main__":
     main()
