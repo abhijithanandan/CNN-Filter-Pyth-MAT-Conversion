@@ -29,10 +29,11 @@ See [`tutorial/README.md`](tutorial/README.md) for the step-by-step walkthrough.
 For the curious, the full network from the paper is ported to plain MATLAB/Octave
 (no toolboxes) under `matlab/+pfnet/`: a ResNet-style network where every
 convolution larger than 1x1 is a fixed pre-defined filter, with the final
-classifier replaced by a pseudo-inverse readout. The port was built stage by
-stage and checked numerically against the original PyTorch implementation; the
-`python/` scripts and the tests under `matlab/tests/` are that verification
-harness (development only, not needed to use the tutorial).
+classifier replaced by a pseudo-inverse readout. Run it with `run_full_pfnet`
+from the `matlab/` folder; see [`matlab/README.md`](matlab/README.md). The port
+was built stage by stage and checked numerically against the original PyTorch
+implementation; the `python/` scripts and the tests under `matlab/tests/` are
+that verification harness (development only, not needed to use the tutorial).
 
 ## Layout
 
