@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
-from PFNet import PredefinedFilterModule
+from PFNet import PredefinedFilterModule, DoublePredefinedFilterModule
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
 
 def dump_filters():
@@ -92,6 +92,40 @@ def dump_pfm():
         "k": 3, "f": 16, "stride": 2})
     print("pfm: x (9x9x3) -> y", _ref.hwcn(y)[:, :, :, 0].shape)
 
+def dump_double_pfm():
+    from PFNet import SmoothConv
+    _ref.set_determinism(4)
+    blk = DoublePredefinedFilterModule(
+        n_channels_in=16, n_channels_out=32, f=1, k=3,
+        filter_mode_1=ParameterizedFilterMode.All,
+        filter_mode_2=ParameterizedFilterMode.All, n_angles=4, stride=2,
+        activation_layer=nn.ReLU)
+    down = nn.Sequential(SmoothConv(3),
+                         nn.Conv2d(16, 32, 1, stride=2, padding=0, bias=False),
+                         nn.BatchNorm2d(32))
+    blk.downsample = down
+    blk.eval()
+    for m in blk.modules():
+        if isinstance(m, nn.BatchNorm2d):
+            m.running_mean.data = torch.randn(m.num_features)
+            m.running_var.data = torch.rand(m.num_features) + 0.5
+    x = torch.randn(1, 16, 10, 10)
+    y = blk(x)
+    def pfm_p(pfm):
+        return {"norm1": _bn_fields(pfm.norm1),
+                "w1x1": pfm.conv1x1.weight.data.numpy()[:, :, 0, 0],
+                "norm2": _bn_fields(pfm.norm2)}
+    _ref.savemat(os.path.join(OUT, "double_pfm.mat"), {
+        "x": _ref.hwcn(x)[:, :, :, 0],
+        "pfm1": pfm_p(blk.onexonedephtwise1),
+        "pfm2": pfm_p(blk.onexonedephtwise2),
+        "down_w1x1": down[1].weight.data.numpy()[:, :, 0, 0],
+        "down_norm": _bn_fields(down[2]),
+        "y": _ref.hwcn(y)[:, :, :, 0],
+        "f": 1, "k": 3, "stride": 2})
+    print("double_pfm: x (10x10x16) -> y", _ref.hwcn(y)[:, :, :, 0].shape)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
@@ -100,6 +134,7 @@ def main():
     dump_pointwise()
     dump_pooling()
     dump_pfm()
+    dump_double_pfm()
 
 if __name__ == "__main__":
     main()
