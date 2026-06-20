@@ -4,6 +4,7 @@ import torch
 import torch.nn as nn
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
+from PFNet import PredefinedFilterModule
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
 
 def dump_filters():
@@ -67,6 +68,30 @@ def dump_pooling():
           "y_mp", _ref.hwcn(y_mp)[:, :, :, 0].shape,
           "y_gp", y_gp.numpy().reshape(-1, 1).shape)
 
+def _bn_fields(bn):
+    return {"mean": bn.running_mean.numpy(), "var": bn.running_var.numpy(),
+            "gamma": bn.weight.data.numpy(), "beta": bn.bias.data.numpy()}
+
+def dump_pfm():
+    _ref.set_determinism(3)
+    m = PredefinedFilterModule(n_channels_in=3, n_channels_out=8,
+            filter_mode=ParameterizedFilterMode.All, n_angles=4,
+            f=16, k=3, stride=2, activation_layer=nn.ReLU)
+    m.eval()
+    for bn in (m.norm1, m.norm2):
+        bn.running_mean.data = torch.randn(bn.num_features)
+        bn.running_var.data = torch.rand(bn.num_features) + 0.5
+    x = torch.randn(1, 3, 9, 9)
+    y = m(x)
+    _ref.savemat(os.path.join(OUT, "pfm.mat"), {
+        "x": _ref.hwcn(x)[:, :, :, 0],
+        "norm1": _bn_fields(m.norm1),
+        "w1x1": m.conv1x1.weight.data.numpy()[:, :, 0, 0],
+        "norm2": _bn_fields(m.norm2),
+        "y": _ref.hwcn(y)[:, :, :, 0],
+        "k": 3, "f": 16, "stride": 2})
+    print("pfm: x (9x9x3) -> y", _ref.hwcn(y)[:, :, :, 0].shape)
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
@@ -74,6 +99,7 @@ def main():
     dump_predef_conv()
     dump_pointwise()
     dump_pooling()
+    dump_pfm()
 
 if __name__ == "__main__":
     main()
