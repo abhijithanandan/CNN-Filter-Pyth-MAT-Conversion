@@ -2,8 +2,6 @@
 import os
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
-import numpy as np
-
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
 
 def dump_filters():
