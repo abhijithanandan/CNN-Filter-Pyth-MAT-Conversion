@@ -7,7 +7,7 @@ function [acc, pred] = run_elm_pinv(X, labels, W)
   feats = [];
   for n = 1:N
     f = pfnet.pfnet_forward(X(:, :, :, n), W, cfg);
-    feats = [feats; f.'];        %#ok<AGROW>  N x D
+    feats = [feats; f'];         %#ok<AGROW>  N x D
   end
   C = double(max(labels(:)));
   labels = double(labels(:));

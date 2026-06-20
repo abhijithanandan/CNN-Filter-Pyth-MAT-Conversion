@@ -192,6 +192,7 @@ def dump_pinv():
 def dump_elm_synth():
     net = _ref.make_model(seed=0, n_classes=3)
     em = net.embedded_model
+    _ref.set_determinism(0)
     Xb = torch.randn(6, 3, 32, 32)
     labels = torch.tensor([0, 1, 2, 0, 1, 2])
     W = {"conv1": _pfm_p(em.conv1)}
@@ -212,8 +213,8 @@ def dump_elm_synth():
             cells[i] = b
         layers.append({"blocks": cells})
     layer_cells = np.empty(len(layers), dtype=object)
-    for i, l in enumerate(layers):
-        layer_cells[i] = l
+    for i, lyr in enumerate(layers):
+        layer_cells[i] = lyr
     W["layers"] = layer_cells
     X = _ref.hwcn(Xb)
     _ref.savemat(os.path.join(OUT, "elm_synth.mat"),
