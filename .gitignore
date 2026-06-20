@@ -23,3 +23,9 @@ slprj/
 .idea/
 *.swp
 .DS_Store
+
+# The tutorial ships a small bundled dataset; keep it tracked despite the rules above
+!tutorial/data/
+!tutorial/data/mnist_small.mat
+# Generated tutorial figures are not committed
+tutorial/figures/
