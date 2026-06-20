@@ -1,39 +1,46 @@
-# CNN Filter Python-to-MATLAB Conversion
+# Pre-defined filter networks in MATLAB
 
-Port of the Pre-defined Filter Network (PFNet) from PyTorch to MATLAB, with the
-final classification layer replaced by a closed-form pseudo-inverse
-(least-squares) readout.
+This repository demonstrates the idea of the paper "Convolutional Neural
+Networks Do Work with Pre-Defined Filters" (Linse, Barth and Martinetz, IJCNN
+2023): convolution filters that are designed and fixed rather than learned, with
+classification solved in closed form by a pseudo-inverse instead of by training.
 
-PFNet is a ResNet-style network in which every convolution larger than 1x1 is
-fixed to a pre-defined edge or smoothing filter and never trained. Only the 1x1
-convolutions, BatchNorm, and the final classifier carry learnable weights. This
-project reimplements the network in plain MATLAB code (no toolboxes, so it also
-runs under GNU Octave) and solves the last layer in closed form instead of by
-gradient descent.
+## Start here: the MATLAB tutorial
 
-## Two variants
+The main deliverable is a small, self-contained tutorial in [`tutorial/`](tutorial/).
+It is meant for students who know MATLAB but are new to neural networks. It needs
+only MATLAB (it also runs in GNU Octave), no toolboxes, no Python, and no
+download: the digit images are bundled. Open the `tutorial/` folder and run:
 
-- `matlab/elm_noniterative/`: fully non-iterative. No backpropagation. Fixed
-  predefined filters, random 1x1 weights, BatchNorm statistics from one forward
-  pass, then a pseudo-inverse readout.
-- `matlab/readout_swap/`: the trainable backbone is trained in PyTorch, exported,
-  and loaded into the MATLAB port; only the final classifier is replaced by the
-  pseudo-inverse readout.
+```matlab
+run_tutorial
+```
 
-Both share one MATLAB port of the feature extractor in `matlab/+pfnet/`.
+You build the oriented edge filters, see what they extract from a handwritten
+digit, and classify a small MNIST set with a single pseudo-inverse solve, no
+training. It reaches about 91% test accuracy and prints a confusion matrix.
+
+![predefined filters](tutorial/sample_output/filters.png)
+
+See [`tutorial/README.md`](tutorial/README.md) for the step-by-step walkthrough.
+
+## Advanced reference: the full PFNet port
+
+For the curious, the full network from the paper is ported to plain MATLAB/Octave
+(no toolboxes) under `matlab/+pfnet/`: a ResNet-style network where every
+convolution larger than 1x1 is a fixed pre-defined filter, with the final
+classifier replaced by a pseudo-inverse readout. The port was built stage by
+stage and checked numerically against the original PyTorch implementation; the
+`python/` scripts and the tests under `matlab/tests/` are that verification
+harness (development only, not needed to use the tutorial).
 
 ## Layout
 
-- `reference/`: original upstream PyTorch code, vendored unmodified, under its
-  own license.
-- `python/`: training, weight export, and golden-value dump scripts.
-- `matlab/`: the shared port, the two variants, and parity tests.
-- `docs/specs/`: design document.
-- `data/`: datasets, checkpoints, exported weights, golden files (gitignored).
-
-## Design
-
-See `docs/specs/2026-06-20-pfnet-matlab-pinv-design.md`.
+- `tutorial/`   the student-facing MATLAB tutorial (start here).
+- `matlab/`     the full pre-defined filter network port and its tests.
+- `reference/`  the original upstream PyTorch code, vendored unmodified, under its own license.
+- `python/`     the verification harness used while building the port (development only).
+- `docs/`       design notes and implementation plans.
 
 ## Source
 
