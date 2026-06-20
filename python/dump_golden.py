@@ -6,6 +6,7 @@ import torch.nn as nn
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
 from PFNet import PredefinedFilterModule, DoublePredefinedFilterModule
+from pinv_readout import fit as _fit, predict as _predict
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
 
 def dump_filters():
@@ -175,6 +176,19 @@ def dump_forward():
     print("forward: x (32x32x3) -> feat", feat.numpy().reshape(-1, 1).shape)
 
 
+def dump_pinv():
+    rng = np.random.RandomState(7)
+    N, D, C = 40, 12, 5
+    F = rng.randn(N, D)
+    y = rng.randint(0, C, size=N)
+    Y = np.eye(C)[y]
+    W = _fit(F, Y, lam=0.0)
+    pred = _predict(W, F)
+    _ref.savemat(os.path.join(OUT, "pinv.mat"),
+                 {"F": F, "Y": Y, "W": W, "pred": pred.reshape(-1, 1) + 1})
+    print("pinv: F", F.shape, "Y", Y.shape, "W", W.shape, "pred", pred.reshape(-1, 1).shape)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
@@ -185,6 +199,7 @@ def main():
     dump_pfm()
     dump_double_pfm()
     dump_forward()
+    dump_pinv()
 
 if __name__ == "__main__":
     main()
