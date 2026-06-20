@@ -29,7 +29,7 @@ function run_tutorial()
   Xtest  = double(d.Xtest)  / 255;
   ytrain = d.ytrain;                   % class k means digit k-1
   ytest  = d.ytest;
-  printf('Loaded %d training and %d test digits (28x28, 10 classes).\n', ...
+  fprintf('Loaded %d training and %d test digits (28x28, 10 classes).\n', ...
          size(Xtrain, 3), size(Xtest, 3));
 
   examples = Xtrain(:, :, 1:16);
@@ -38,7 +38,7 @@ function run_tutorial()
 
   % ----- Step 2: build and look at the predefined filters ---------------------
   bank = make_filters(5, 8);           % 5x5 oriented edge filters, 8 orientations
-  printf('Built a fixed bank of %d oriented edge filters (no training).\n', ...
+  fprintf('Built a fixed bank of %d oriented edge filters (no training).\n', ...
          size(bank, 3));
   show_save(montage_image(upscale(bank, 8), 8, 2), 'predefined filters', ...
             fullfile(fig_dir, 'filters.png'), display_ok);
@@ -55,35 +55,35 @@ function run_tutorial()
             fullfile(fig_dir, 'feature_maps.png'), display_ok);
 
   % ----- Step 4: turn every image into a feature vector -----------------------
-  printf('Extracting features for all digits ...\n');
+  fprintf('Extracting features for all digits ...\n');
   t = tic;
   Ftrain = pfn_features(Xtrain, bank);
   Ftest  = pfn_features(Xtest, bank);
-  printf('Done in %.1f s. Each digit is now a %d-number feature vector.\n', ...
+  fprintf('Done in %.1f s. Each digit is now a %d-number feature vector.\n', ...
          toc(t), size(Ftrain, 2));
 
   % ----- Step 5: solve the classifier in one step and test it -----------------
   model = pinv_classify('fit', Ftrain, ytrain, 1e-2);
   pred  = pinv_classify('predict', model, Ftest);
   acc = mean(pred == ytest);
-  printf('\nTest accuracy: %.2f%%  (no training, just one pseudo-inverse solve)\n', ...
+  fprintf('\nTest accuracy: %.2f%%  (no training, just one pseudo-inverse solve)\n', ...
          100 * acc);
 
   C = 10;
   conf = zeros(C, C);
   for i = 1:numel(ytest), conf(ytest(i), pred(i)) = conf(ytest(i), pred(i)) + 1; end
-  printf('\nConfusion matrix (rows = true digit 0..9, cols = predicted):\n');
-  printf('      %s\n', sprintf('%4d', 0:9));
-  for r = 1:C, printf('  %d:  %s\n', r - 1, sprintf('%4d', conf(r, :))); end
+  fprintf('\nConfusion matrix (rows = true digit 0..9, cols = predicted):\n');
+  fprintf('      %s\n', sprintf('%4d', 0:9));
+  for r = 1:C, fprintf('  %d:  %s\n', r - 1, sprintf('%4d', conf(r, :))); end
 
   % ----- Step 6: show a few predictions ---------------------------------------
   samp = round(linspace(1, size(Xtest, 3), 16));
   show_save(montage_image(upscale(Xtest(:, :, samp), 3), 8, 2), ...
             'example test digits', fullfile(fig_dir, 'predictions.png'), display_ok);
-  printf('\nPredictions for the shown test digits (left to right, top to bottom):\n');
-  printf('  predicted: %s\n', sprintf('%d ', pred(samp) - 1));
-  printf('  true:      %s\n', sprintf('%d ', ytest(samp) - 1));
-  printf('\nFigures saved in %s\n', fig_dir);
+  fprintf('\nPredictions for the shown test digits (left to right, top to bottom):\n');
+  fprintf('  predicted: %s\n', sprintf('%d ', pred(samp) - 1));
+  fprintf('  true:      %s\n', sprintf('%d ', ytest(samp) - 1));
+  fprintf('\nFigures saved in %s\n', fig_dir);
 end
 
 
