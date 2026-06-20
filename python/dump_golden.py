@@ -189,6 +189,38 @@ def dump_pinv():
     print("pinv: F", F.shape, "Y", Y.shape, "W", W.shape, "pred", pred.reshape(-1, 1).shape)
 
 
+def dump_elm_synth():
+    net = _ref.make_model(seed=0, n_classes=3)
+    em = net.embedded_model
+    Xb = torch.randn(6, 3, 32, 32)
+    labels = torch.tensor([0, 1, 2, 0, 1, 2])
+    W = {"conv1": _pfm_p(em.conv1)}
+    layers = []
+    for layer in em.layers:
+        blocks = []
+        for blk in layer:
+            entry = {"pfm1": _pfm_p(blk.onexonedephtwise1),
+                     "pfm2": _pfm_p(blk.onexonedephtwise2)}
+            ds = blk.downsample
+            if isinstance(ds, nn.Sequential):
+                entry["down_w1x1"] = ds[1].weight.data.numpy()[:, :, 0, 0]
+                entry["down_norm"] = _bn_fields(ds[2])
+                entry["down_stride"] = ds[1].stride[0]
+            blocks.append(entry)
+        cells = np.empty(len(blocks), dtype=object)
+        for i, b in enumerate(blocks):
+            cells[i] = b
+        layers.append({"blocks": cells})
+    layer_cells = np.empty(len(layers), dtype=object)
+    for i, l in enumerate(layers):
+        layer_cells[i] = l
+    W["layers"] = layer_cells
+    X = _ref.hwcn(Xb)
+    _ref.savemat(os.path.join(OUT, "elm_synth.mat"),
+                 {"X": X, "labels": labels.numpy().reshape(-1, 1) + 1, "W": W})
+    print("elm_synth: X", X.shape, "labels", labels.numpy().reshape(-1, 1).shape)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
@@ -200,6 +232,7 @@ def main():
     dump_double_pfm()
     dump_forward()
     dump_pinv()
+    dump_elm_synth()
 
 if __name__ == "__main__":
     main()
