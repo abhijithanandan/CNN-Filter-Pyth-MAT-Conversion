@@ -21,6 +21,11 @@ run_tutorial
 It prints its progress, shows pictures, and saves them as PNG files in the
 `figures/` folder. On a laptop it finishes in a few seconds to half a minute.
 
+Prefer a notebook? In MATLAB, open `run_tutorial.m` and use "Save As" to make a
+Live Script (`.mlx`). The numbered `%%` sections become cells you can run one at a
+time, with the text and pictures inline. You do not have to convert it: running
+the plain script gives exactly the same results.
+
 ## What happens, step by step
 
 The whole idea fits in nine steps. Open `run_tutorial.m` and read along: every
@@ -98,7 +103,7 @@ The script ends by showing a few test digits with their predicted labels.
 - `pfn_features.m`  the small network: convolve, ReLU, max-pool, flatten.
 - `pinv_classify.m` the closed-form pseudo-inverse classifier (no training).
 - `softmax_classify.m` a linear classifier trained by gradient descent, for the comparison.
-- `montage_image.m` a helper that tiles many small images into one picture.
+- `montage_image.m`, `upscale.m`, `show_save.m`  small helpers for the pictures.
 - `data/mnist_small.mat` the bundled digits.
 
 ## Things to try
