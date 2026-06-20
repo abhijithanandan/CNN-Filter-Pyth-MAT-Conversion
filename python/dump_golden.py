@@ -1,5 +1,6 @@
 """Dump golden values for the Octave parity tests into data/golden/."""
 import os
+import torch
 import _ref
 from _ref import PredefinedConvnxn, ParameterizedFilterMode
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "golden")
@@ -14,10 +15,25 @@ def dump_filters():
     _ref.savemat(os.path.join(OUT, "filters.mat"), {"bank_all_k3_a4": bank})
     print("filters: bank", bank.shape)
 
+def dump_predef_conv():
+    _ref.set_determinism(0)
+    Cin, f, k, K = 3, 16, 3, 16
+    conv = PredefinedConvnxn(Cin, Cin*f, stride=2, k=k,
+                             filter_mode=ParameterizedFilterMode.All,
+                             n_angles=4, requires_grad=False)
+    x = torch.randn(1, Cin, 9, 9)
+    y = conv(x)                                   # uses internal_weight, groups=Cin
+    _ref.savemat(os.path.join(OUT, "predef_conv.mat"), {
+        "x": _ref.hwcn(x)[:, :, :, 0],            # H x W x Cin
+        "y": _ref.hwcn(y)[:, :, :, 0],            # Hout x Wout x (Cin*f)
+        "f": f, "stride": 2, "pad": k // 2})
+    print("predef_conv: x", _ref.hwcn(x)[:, :, :, 0].shape, "y", _ref.hwcn(y)[:, :, :, 0].shape)
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("golden dir:", os.path.abspath(OUT))
     dump_filters()
+    dump_predef_conv()
 
 if __name__ == "__main__":
     main()
