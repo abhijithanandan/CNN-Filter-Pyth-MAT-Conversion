@@ -7,8 +7,9 @@ final classification layer replaced by a closed-form pseudo-inverse
 PFNet is a ResNet-style network in which every convolution larger than 1x1 is
 fixed to a pre-defined edge or smoothing filter and never trained. Only the 1x1
 convolutions, BatchNorm, and the final classifier carry learnable weights. This
-project reimplements the network in MATLAB and solves the last layer in closed
-form instead of by gradient descent.
+project reimplements the network in plain MATLAB code (no toolboxes, so it also
+runs under GNU Octave) and solves the last layer in closed form instead of by
+gradient descent.
 
 ## Two variants
 
